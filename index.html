@@ -1,0 +1,192 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Schlemmi Lern-Challenge</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<style>
+:root{--bg:#2b1d6e;--card:#fff;--ink:#1d1548;--sun:#ffd23f;--mint:#2ee6a6;--red:#ff5d73}
+*{box-sizing:border-box;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:#fff;min-height:100vh;padding:calc(env(safe-area-inset-top) + 14px) 16px 30px}
+main{max-width:460px;margin:auto;text-align:center}
+h1{font-size:2.2rem;margin:8px 0;color:var(--sun)}
+button,input,select{font-size:1.1rem;border:0;border-radius:18px;padding:14px;width:100%;margin:6px 0;font-weight:700}
+input,select{background:#fff;color:var(--ink)}
+button{background:var(--card);color:var(--ink);box-shadow:0 5px 0 #0004;cursor:pointer}
+button:active{transform:translateY(4px);box-shadow:none}
+.go{background:var(--sun)}.ok{background:var(--mint)}.no{background:var(--red)}.dim{opacity:.25}
+.row{display:flex;gap:8px}.small{width:auto;font-size:.9rem;padding:8px 14px}
+.q{background:#fff;color:var(--ink);border-radius:24px;padding:26px 14px;font-size:1.4rem;font-weight:800;margin:12px 0}
+.bar{height:10px;background:#fff3;border-radius:9px}.bar i{display:block;height:100%;background:var(--mint);border-radius:9px}
+.f{position:fixed;width:9px;height:9px;border-radius:50%;pointer-events:none;animation:f 1.3s ease-out forwards}
+@keyframes f{to{transform:translate(var(--x),var(--y));opacity:0}}
+</style></head><body><main id="m"></main>
+<script>
+const $=s=>document.querySelector(s),R=n=>Math.random()*n|0,mix=a=>a.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const P=s=>s.split(';').map(x=>x.split(':'));
+// Stufen: 0 = 6–8, 1 = 9–10, 2 = 11–13, 3 = ab 14 Jahren
+const EN=[
+P("Hund:dog;Katze:cat;Haus:house;Baum:tree;rot:red;blau:blue;Apfel:apple;Buch:book;Milch:milk;Sonne:sun;Fisch:fish;Vogel:bird;Ball:ball;Mutter:mother"),
+P("Schule:school;Fenster:window;Küche:kitchen;Frühling:spring;Freund:friend;Wetter:weather;Frühstück:breakfast;Bruder:brother;Stuhl:chair;Schmetterling:butterfly;Zahn:tooth;Dienstag:Tuesday"),
+P("Umwelt:environment;Bibliothek:library;Nachbar:neighbour;gefährlich:dangerous;Erfahrung:experience;entscheiden:to decide;Gebirge:mountains;Ausflug:trip;leihen:to borrow;pünktlich:on time;Donnerstag:Thursday"),
+P("Nachhaltigkeit:sustainability;Errungenschaft:achievement;Voraussetzung:requirement;zuverlässig:reliable;Gelegenheit:opportunity;Verantwortung:responsibility;bescheiden:modest;Vorurteil:prejudice;jedoch:however;Forschung:research")];
+const GEO=[
+P("Österreich:Wien;Deutschland:Berlin;Italien:Rom;Frankreich:Paris;Spanien:Madrid;England:London;Griechenland:Athen"),
+P("Tirol:Innsbruck;Steiermark:Graz;Oberösterreich:Linz;Kärnten:Klagenfurt;Vorarlberg:Bregenz;Niederösterreich:St. Pölten;Burgenland:Eisenstadt;Salzburg:Salzburg"),
+P("Ungarn:Budapest;Tschechien:Prag;Slowakei:Bratislava;Slowenien:Ljubljana;Kroatien:Zagreb;Polen:Warschau;Portugal:Lissabon;Schweiz:Bern;Norwegen:Oslo;Schweden:Stockholm;Irland:Dublin"),
+P("Australien:Canberra;Kanada:Ottawa;Brasilien:Brasília;Türkei:Ankara;Marokko:Rabat;Neuseeland:Wellington;Kenia:Nairobi;Peru:Lima;Vietnam:Hanoi;Argentinien:Buenos Aires;Finnland:Helsinki")];
+// Richtige Schreibweise zuerst
+const DE=[
+P("Vogel:Fogel:Vogl;Fahrrad:Farrad:Fahrad;Schule:Shule:Schuhle;Biene:Bine:Biehne;Sonne:Sone:Sohne;Stern:Schtern:Sternn;Ball:Bal:Baal"),
+P("vielleicht:vieleicht:villeicht;nämlich:nähmlich:nemlich;Schifffahrt:Schiffahrt:Schifart;Maschine:Maschiene:Machine;ziemlich:zimlich:ziehmlich;Geburtstag:Geburstag:Gebutstag;plötzlich:plözlich:plötslich"),
+P("Rhythmus:Rythmus:Rhytmus;ein bisschen:ein bischen:ein bißchen;interessant:interresant:interesant;Adresse:Addresse:Adrese;endgültig:entgültig:endgültich;Widerspruch:Wiederspruch:Widerspruh;seit gestern:seid gestern:seit gesstern"),
+P("Akquise:Aquise:Akquiese;Chrysantheme:Chrysanteme:Crysantheme;Satellit:Satelit:Sattelit;Libyen:Lybien:Libien;Reparatur:Reperatur:Reparartur;Portemonnaie:Portemonaie:Portmonnaie;Atmosphäre:Athmosphäre:Atmosphere")];
+const SU=[
+P("Wie viele Beine hat eine Spinne?:8:6:10;Was gibt uns die Kuh?:Milch:Wolle:Eier;Welche Jahreszeit kommt nach dem Sommer?:Herbst:Frühling:Winter;Was braucht eine Pflanze zum Wachsen?:Licht:Schokolade:Dunkelheit;Wie viele Tage hat eine Woche?:7:5:10"),
+P("Welches Tier ist ein Säugetier?:Delfin:Hai:Forelle;Bei wie viel Grad gefriert Wasser?:0 °C:10 °C:100 °C;Welches Organ pumpt das Blut?:Herz:Lunge:Magen;Was frisst ein Pflanzenfresser?:Pflanzen:Fleisch:Steine;Welcher Planet ist der Sonne am nächsten?:Merkur:Venus:Mars"),
+P("Welches Gas nehmen Pflanzen auf?:Kohlendioxid:Sauerstoff:Helium;Wie heißt der größte Planet?:Jupiter:Saturn:Erde;Wo findet die Fotosynthese statt?:Chloroplasten:Zellkern:Wurzelhaar;Wann fiel die Berliner Mauer?:1989:1969:2001;Wie viele Knochen hat ein Erwachsener ungefähr?:206:106:506"),
+P("Chemisches Zeichen für Gold?:Au:Ag:Go;Wer formulierte die Relativitätstheorie?:Einstein:Newton:Darwin;Seit wann ist Österreich in der EU?:1995:1955:2004;Was ist die Einheit der Kraft?:Newton:Watt:Volt;Wo werden in der Zelle Proteine gebaut?:Ribosomen:Vakuole:Zellwand")];
+const add=(t,l,s)=>t[l].push(...P(s));
+add(EN,0,"Pferd:horse;Kuh:cow;Schwein:pig;Maus:mouse;Ente:duck;Bär:bear;Löwe:lion;grün:green;gelb:yellow;schwarz:black;weiß:white;Brot:bread;Ei:egg;Wasser:water;Banane:banana;Käse:cheese;Tisch:table;Bett:bed;Tür:door;Auto:car;Zug:train;Schiff:ship;Hand:hand;Fuß:foot;Nase:nose;Auge:eye;Mund:mouth;Vater:father;Schwester:sister;Mond:moon;Stern:star;Regen:rain;Schnee:snow;Blume:flower;eins:one;drei:three;fünf:five;zehn:ten;groß:big;klein:small");
+add(EN,1,"Lehrer:teacher;Bleistift:pencil;Schere:scissors;Wörterbuch:dictionary;Garten:garden;Schlafzimmer:bedroom;Spiegel:mirror;Löffel:spoon;Gabel:fork;Teller:plate;Gemüse:vegetables;Erdbeere:strawberry;Kartoffel:potato;Sommer:summer;Herbst:autumn;Winter:winter;Wolke:cloud;Gewitter:thunderstorm;Eichhörnchen:squirrel;Frosch:frog;Schildkröte:turtle;Ohr:ear;Schulter:shoulder;Knie:knee;Onkel:uncle;Tante:aunt;Mittwoch:Wednesday;Samstag:Saturday;hungrig:hungry;müde:tired;schnell:fast;langsam:slow;glücklich:happy;traurig:sad;schwimmen:to swim;lesen:to read;schreiben:to write;schlafen:to sleep");
+add(EN,2,"Gesundheit:health;Krankenhaus:hospital;Flughafen:airport;Gepäck:luggage;Fahrkarte:ticket;Geschäft:shop;Wechselgeld:change;Rechnung:bill;Werkzeug:tool;Wissenschaft:science;Geschichte:history;Zukunft:future;Vergangenheit:past;Meinung:opinion;Entscheidung:decision;Unterschied:difference;Geheimnis:secret;Abenteuer:adventure;berühmt:famous;höflich:polite;neugierig:curious;stolz:proud;schüchtern:shy;nützlich:useful;erklären:to explain;verbessern:to improve;vergleichen:to compare;einladen:to invite;vermeiden:to avoid;erreichen:to reach;obwohl:although;vielleicht:perhaps");
+add(EN,3,"Herausforderung:challenge;Fähigkeit:ability;Gesellschaft:society;Verhalten:behaviour;Entwicklung:development;Wirtschaft:economy;Regierung:government;Bewerbung:application;Vorteil:advantage;Nachteil:disadvantage;Beweis:evidence;Zweck:purpose;Auswirkung:impact;Bewusstsein:awareness;Umfrage:survey;erheblich:considerable;unvermeidlich:inevitable;sorgfältig:thorough;vorübergehend:temporary;ehrgeizig:ambitious;großzügig:generous;betonen:to emphasise;bewältigen:to cope;beitragen:to contribute;rechtfertigen:to justify;behaupten:to claim;außerdem:furthermore;dennoch:nevertheless");
+add(GEO,0,"Schweiz:Bern;Portugal:Lissabon;Niederlande:Amsterdam;Ungarn:Budapest;Japan:Tokio;Ägypten:Kairo;Russland:Moskau;USA:Washington;China:Peking;Norwegen:Oslo");
+add(GEO,2,"Belgien:Brüssel;Dänemark:Kopenhagen;Rumänien:Bukarest;Bulgarien:Sofia;Serbien:Belgrad;Albanien:Tirana;Estland:Tallinn;Lettland:Riga;Litauen:Vilnius;Island:Reykjavík;Ukraine:Kyjiw;Zypern:Nikosia;Malta:Valletta;Nordmazedonien:Skopje;Montenegro:Podgorica;Bosnien und Herzegowina:Sarajevo");
+add(GEO,3,"Mexiko:Mexiko-Stadt;Chile:Santiago de Chile;Kolumbien:Bogotá;Kuba:Havanna;Thailand:Bangkok;Indonesien:Jakarta;Indien:Neu-Delhi;Pakistan:Islamabad;Südkorea:Seoul;Philippinen:Manila;Iran:Teheran;Irak:Bagdad;Saudi-Arabien:Riad;Äthiopien:Addis Abeba;Ghana:Accra;Senegal:Dakar;Nepal:Kathmandu;Mongolei:Ulaanbaatar;Uruguay:Montevideo;Ecuador:Quito;Venezuela:Caracas;Jordanien:Amman");
+add(DE,0,"Baum:Baun:Bauhm;Maus:Mauss:Mauß;Hund:Hunt:Hunnd;Apfel:Apfl:Appfel;Blume:Bluhme:Blumme;Katze:Kaze:Katse;Schnee:Schne:Schnehe;Löffel:Löfel:Löfffel;Vater:Fater:Vatter;Zahl:Zal:Zall;Stuhl:Stul:Schtuhl;Spiel:Schpiel:Spil;Wasser:Waser:Wahser;Sommer:Somer:Sohmer;Brille:Brile:Briele;Tiger:Tieger:Tigger;Uhr:Ur:Uhe;Feuer:Foier:Feur");
+add(DE,1,"Fernseher:Fernseer:Ferseher;Erdbeere:Erdbere:Ertbeere;Bibliothek:Biblothek:Bibliotek;Theater:Teater:Theahter;Gewitter:Gewiter:Gewietter;Spaziergang:Spazirgang:Spatziergang;Familie:Famile:Familje;Krokodil:Krokodiel:Krokodill;Frühstück:Frühstük:Früstück;Schlüssel:Schlüsel:Schlüßel;Straße:Strasse:Strahse;Fußball:Fussball:Fusball;Zwiebel:Zwibel:Zwiebl;Quelle:Kwelle:Quele;Handschuh:Handschu:Hantschuh;während:wärend:wehrend;ein wenig:einwenig:ein wehnig;lustig:lustich:lusstig");
+add(DE,2,"Karussell:Karussel:Karusell;Kommissar:Komissar:Kommisar;Terrasse:Terasse:Terrase;Galerie:Gallerie:Galerrie;Lizenz:Lizens:Lizzenz;Parallele:Paralelle:Parallelle;Apparat:Aparat:Appart;Attraktion:Atraktion:Attracktion;symmetrisch:symetrisch:symmetrich;tolerant:tollerant:tolerannt;im Voraus:im Vorraus:im Vorauß;ziemlich:ziemlig:zimmlich;außerdem:ausserdem:außerdehm;unentgeltlich:unendgeldlich:unentgeldlich;Kaninchen:Kanninchen:Kaninschen;Lokomotive:Lokomotieve:Lokomotiewe");
+add(DE,3,"Rhetorik:Retorik:Rethorik;Hypothese:Hypotese:Hyphothese;Synonym:Synonüm:Sinonym;Diarrhö:Diarö:Diarhö;Konkurrenz:Konkurenz:Konkurrenzz;Koryphäe:Koriphäe:Korifäe;Labyrinth:Labyrint:Labirynth;Philosophie:Philosofie:Pilosophie;Rendezvous:Rendevouz:Rondezvous;Silhouette:Silouette:Silhuette;Sympathie:Sympatie:Symphatie;Thermometer:Termometer:Thermometter;Zylinder:Zylynder:Zilinder;Accessoire:Accesoire:Assecoire;obligatorisch:obligatorich:oblegatorisch;Fluoreszenz:Floureszenz:Fluoreszens");
+add(SU,0,"Wie viele Monate hat ein Jahr?:12:10:11;Welches Tier macht Honig?:Biene:Wespe:Fliege;Wo lebt der Fisch?:Im Wasser:Im Nest:In der Höhle;Welche Farbe entsteht aus Blau und Gelb?:Grün:Lila:Orange;Was ist ein junger Hund?:Welpe:Fohlen:Kalb;Was ist ein junges Pferd?:Fohlen:Ferkel:Lamm;Welches Tier legt Eier?:Huhn:Hund:Kuh;Womit riechen wir?:Nase:Ohren:Augen;Wann geht die Sonne auf?:Am Morgen:Am Abend:Um Mitternacht;Bei welcher Ampelfarbe darf man gehen?:Grün:Rot:Gelb;Welche Notrufnummer hat die Feuerwehr in Österreich?:122:133:144;Was wird aus einer Raupe?:Schmetterling:Käfer:Spinne;Wie viele Seiten hat ein Dreieck?:3:4:5;Was fällt im Winter vom Himmel?:Schnee:Laub:Sand;Welches Tier hat einen Rüssel?:Elefant:Giraffe:Zebra");
+add(SU,1,"Wie heißt der höchste Berg Österreichs?:Großglockner:Dachstein:Ötscher;Welcher Fluss fließt durch Wien?:Donau:Inn:Mur;Wie viele Bundesländer hat Österreich?:9:7:16;Welche Rettungsnummer gilt in Österreich?:144:122:133;Wie viele Kontinente zählt man meist?:7:4:9;Welcher ist der größte Ozean?:Pazifik:Atlantik:Indischer Ozean;Bei wie viel Grad kocht Wasser auf Meereshöhe?:100 °C:50 °C:200 °C;Womit atmen Fische?:Kiemen:Lungen:Flossen;Welcher Vogel kann nicht fliegen?:Pinguin:Adler:Schwalbe;Welches Tier hält Winterschlaf?:Igel:Reh:Fuchs;Welcher Baum trägt Eicheln?:Eiche:Buche:Tanne;Welcher Nadelbaum verliert im Herbst seine Nadeln?:Lärche:Fichte:Kiefer;Was zeigt ein Kompass an?:Norden:Uhrzeit:Höhe;Wie viele Stunden hat ein Tag?:24:12:60;Worum kreist der Mond?:Erde:Mars:Venus");
+add(SU,2,"Welches ist das größte Organ des Menschen?:Haut:Leber:Gehirn;Welches Gas atmen wir zum Leben ein?:Sauerstoff:Helium:Wasserstoff;Chemische Formel von Wasser?:H2O:CO2:O2;Welches Tier ist das größte der Erde?:Blauwal:Elefant:Walhai;Wer entdeckte Amerika im Jahr 1492?:Kolumbus:Magellan:Marco Polo;Wo stehen die Pyramiden von Gizeh?:Ägypten:Mexiko:Griechenland;Wie heißt der längste Fluss Europas?:Wolga:Donau:Rhein;Was misst ein Barometer?:Luftdruck:Temperatur:Windrichtung;Welche Blutzellen transportieren Sauerstoff?:Rote:Weiße:Blutplättchen;Welcher Planet hat auffällige Ringe?:Saturn:Mars:Venus;Wann endete der Zweite Weltkrieg?:1945:1918:1939;Wer komponierte die Zauberflöte?:Mozart:Beethoven:Haydn;Was ist ein Amphibium?:Frosch:Eidechse:Delfin;Wie heißt der Übergang von flüssig zu gasförmig?:Verdampfen:Schmelzen:Kondensieren;Welches ist das härteste natürliche Mineral?:Diamant:Quarz:Granit");
+add(SU,3,"Chemisches Zeichen für Eisen?:Fe:Ei:Ir;Chemisches Zeichen für Natrium?:Na:N:Nt;Wie schnell ist Licht ungefähr?:300.000 km/s:30.000 km/s:3.000 km/s;Was trägt die Erbinformation?:DNA:ATP:Insulin;Welches Hormon senkt den Blutzucker?:Insulin:Adrenalin:Glukagon;Wann begann die Französische Revolution?:1789:1689:1848;Wer schrieb Faust?:Goethe:Schiller:Kafka;In welchem Jahr wurde der österreichische Staatsvertrag unterzeichnet?:1955:1945:1965;Wer malte die Mona Lisa?:Leonardo da Vinci:Michelangelo:Raffael;Welches Gas ist in der Luft am häufigsten?:Stickstoff:Sauerstoff:Argon;Was ist die Einheit des elektrischen Widerstands?:Ohm:Ampere:Volt;Wer begründete die Evolutionstheorie mit natürlicher Auslese?:Darwin:Mendel:Pasteur;Was ist der pH-Wert von reinem Wasser bei 25 °C?:7:0:14;Welche Kraftwerke der Zelle liefern Energie?:Mitochondrien:Ribosomen:Lysosomen;Wie heißt die Hauptversammlung des österreichischen Parlaments mit 183 Abgeordneten?:Nationalrat:Bundesrat:Landtag");
+GEO[1].push(...GEO[0]);
+const CAT={mix:"🌈 Bunt gemischt",ma:"➗ Mathe",de:"✏️ Deutsch",en:"🇬🇧 Englisch",geo:"🌍 Geografie",su:"🔬 Sachwissen"};
+function make(c,l){
+ if(c=='mix')c=['ma','de','en','geo','su'][R(5)];
+ let q,a,w,e;
+ if(c=='ma'){let x,y;
+  if(l==0){x=R(12)+1;y=R(12)+1;if(R(2)){a=x+y;q=`${x} + ${y}`}else{a=x;q=`${x+y} − ${y}`}}
+  else if(l==1&&!R(3)){x=R(400)+50;y=R(300)+20;a=x+y;q=`${x} + ${y}`}
+  else if(l==1){x=R(9)+2;y=R(9)+2;if(R(2)){a=x*y;q=`${x} · ${y}`}else{a=x;q=`${x*y} : ${y}`}}
+  else if(l==2){x=(R(18)+2)*10;y=[10,20,25,50][R(4)];a=x*y/100;q=`${y} % von ${x}`}
+  else{x=R(12)+2;y=R(8)+2;let z=R(30)+1;a=x;q=`x ist gesucht: ${y}x + ${z} = ${x*y+z}`}
+  w=mix([...new Set([a+1,a-1,a+2,a+10,a*2+3])].filter(v=>v>=0&&v!=a)).slice(0,3);e=`${q.replace('x ist gesucht: ','')}${l==3?', also x':''} = ${a}`;q+=l==3?'':' = ?'}
+ else if(c=='en'||c=='geo'){const s=(c=='en'?EN:GEO)[l],p=s[R(s.length)],k=R(2),j=1-k;a=p[j];
+  w=mix(s.filter(v=>v[j]!=a)).slice(0,3).map(v=>v[j]);
+  q=c=='en'?(k?`Was bedeutet „${p[1]}“?`:`Was heißt „${p[0]}“ auf Englisch?`):(k?`${p[1]} ist die Hauptstadt von …?`:`Hauptstadt von ${p[0]}?`);e=`${p[0]} → ${p[1]}`}
+ else if(c=='de'){const p=DE[l][R(DE[l].length)];a=p[0];w=p.slice(1);q='Was ist richtig geschrieben?';e=`Richtig: ${a}`}
+ else{const p=SU[l][R(SU[l].length)];[q,a]=p;w=p.slice(2);e=`Antwort: ${a}`}
+ return{q,a:String(a),o:mix([a,...w].map(String)),e,l};
+}
+let S,T,AC,peer,conns=[],net=null;
+const save=()=>{try{if(!net)localStorage.lc=JSON.stringify(S)}catch(e){}};
+const mem=(n,v)=>{try{if(v)localStorage['lc_'+n]=JSON.stringify(v);return JSON.parse(localStorage['lc_'+n]||'{"s":0,"w":[]}')}catch(e){return v||{s:0,w:[]}}};
+function snd(f,d=.12,t=0){try{AC=AC||new AudioContext();AC.resume();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+t;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(AC.destination);o.start(n);o.stop(n+d)}catch(e){}}
+document.addEventListener('click',e=>{if(e.target.tagName=='BUTTON'){snd(520,.06);navigator.vibrate?.(15)}});
+const view=h=>{clearInterval(T);$('#m').innerHTML=h};
+const on=(id,f)=>$('#'+id).onclick=f;
+const home=()=>`<button class="small" onclick="quit()">🏠 Menü</button>`;
+function quit(){try{delete localStorage.lc}catch(e){}peer?.destroy();peer=null;net=null;conns=[];menu()}
+function menu(){
+ view(`<h1>Schlemmi<br>Lern-Challenge</h1><p>Spielen, knobeln, schlauer werden!</p>
+ <button class="go" id="a">🙂 Alleine spielen</button><button id="b">👨‍👩‍👧 Zusammen an einem Handy</button>
+ <button id="c">📡 Spielraum eröffnen</button><button id="d">🔑 Raum beitreten</button>`);
+ on('a',()=>setup(1));on('b',()=>setup(2));on('c',()=>join(true));on('d',()=>join(false));
+}
+const opts=()=>`<select id="cat">${Object.entries(CAT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><select id="len"><option value="5">5 Fragen</option><option value="10" selected>10 Fragen</option><option value="15">15 Fragen</option></select>`;
+const who=i=>`<div class="row"><input class="n" placeholder="Name ${i}" maxlength="12"><input class="g" type="number" inputmode="numeric" placeholder="Alter" min="5" max="99"></div>`;
+const people=()=>[...document.querySelectorAll('.n')].map((e,i)=>({n:e.value.trim(),g:+document.querySelectorAll('.g')[i].value})).filter(p=>p.n&&p.g);
+const lvl=g=>g<=8?0:g<=10?1:g<=13?2:3;
+function setup(k){
+ view(`${home()}<h1>Wer spielt?</h1><div id="pl">${who(1)}${k>1?who(2):''}</div>${k>1?'<button class="small" id="add">+ Spieler</button>':''}${opts()}<button class="go" id="s">Los geht’s</button>`);
+ if(k>1)on('add',()=>$('#pl').insertAdjacentHTML('beforeend',who(document.querySelectorAll('.n').length+1)));
+ on('s',()=>{const p=people();if(p.length<k)return alert('Bitte Name und Alter eingeben.');start(p,$('#cat').value,+$('#len').value)});
+}
+function start(p,cat,len){S={p:p.map(x=>({...x,l:lvl(x.g),pts:0,ok:0})),cat,len,i:0,k:0,streak:0,joker:true};handover()}
+function handover(){
+ save();const p=S.p[S.i];
+ view(`${home()}<h1>${esc(p.n)}, du bist dran!</h1><p>${S.p.length>1?'Gib das Handy weiter.':CAT[S.cat]}</p><button class="go" id="s">Bereit</button>`);
+ on('s',ask);
+}
+function ask(){
+ const p=S.p[S.i];
+ if(S.k>=S.len)return next();
+ if(!S.cur){const m=mem(p.n),old=m.w.find(x=>x.l==lvl(p.g)&&(S.cat=='mix'||x.c==S.cat));
+  if(S.k%4==2&&old){S.cur={...old,o:mix(old.o)};m.w.splice(m.w.indexOf(old),1);mem(p.n,m)}
+  else{let n,i=0;const seen=m.seen||[];do n=make(S.cat,p.l);while(seen.includes(n.q)&&++i<60);m.seen=[...seen,n.q].slice(-300);mem(p.n,m);S.cur={...n,c:S.cat}}
+  S.end=Date.now()+[30,25,25,30][p.l]*1000}
+ save();const c=S.cur;
+ view(`${home()} <b>${esc(p.n)} · Frage ${S.k+1}/${S.len} · ⭐ ${p.pts}</b><h1 id="t"></h1><div class="bar"><i style="width:${S.k/S.len*100}%"></i></div>
+ <div class="q">${c.q}</div>${c.o.map((o,i)=>`<button class="o" data-i="${i}">${o}</button>`).join('')}<div class="row">${S.joker?'<button id="j">✂️ 50:50</button>':''}</div>`);
+ const b=[...document.querySelectorAll('.o')];
+ b.forEach(x=>x.onclick=()=>answer(c.o[x.dataset.i],x));
+ if(S.joker)on('j',e=>{S.joker=false;mix(b.filter(x=>c.o[x.dataset.i]!=c.a)).slice(0,2).forEach(x=>{x.classList.add('dim');x.disabled=true});e.target.remove()});
+ let last;const tick=()=>{const r=Math.max(0,Math.ceil((S.end-Date.now())/1000));$('#t').textContent='⏱ '+r;if(r<=5&&r&&r!=last)snd(880,.08);last=r;if(!r)answer(null)};
+ T=setInterval(tick,200);tick();
+}
+function answer(v,btn){
+ clearInterval(T);const p=S.p[S.i],c=S.cur,good=v===c.a,m=mem(p.n);
+ document.querySelectorAll('.o,#j').forEach(x=>{x.disabled=true;if(c.o[x.dataset.i]==c.a)x.classList.add('ok')});
+ if(good){p.pts+=10+Math.max(0,Math.ceil((S.end-Date.now())/3000));p.ok++;m.s++;S.streak++;[660,880,1320].forEach((f,i)=>snd(f,.15,i*.08));
+  if(S.streak==3&&p.l<3){p.l++;S.streak=0}}
+ else{btn?.classList.add('no');snd(200,.3);S.streak=0;m.w=[...m.w,c].slice(-20);if(p.l>lvl(p.g))p.l--}
+ mem(p.n,m);S.k++;S.cur=null;save();
+ $('#m').insertAdjacentHTML('beforeend',`<div class="q">${good?'🎉 Super!':'💡 Merk dir das:'}<br><small>${c.e}</small></div><button class="go" id="w">Weiter</button>`);
+ on('w',ask);$('#w').scrollIntoView({block:'nearest'});
+}
+function next(){
+ if(net)return done();
+ if(++S.i<S.p.length){S.k=0;S.streak=0;S.joker=true;return handover()}
+ S.i=S.p.length-1;save();
+ result(S.p,`<button class="go" id="r">Neue Runde</button>`);
+ on('r',()=>start(S.p,S.cat,S.len));
+}
+const badge=(n)=>{const s=mem(n).s;return s>=200?'🏆 Genie':s>=75?'🥇 Profi':s>=25?'🥈 Entdecker':'🥉 Starter'};
+function result(list,extra){
+ const r=[...list].sort((a,b)=>b.pts-a.pts);
+ view(`${home()}<h1>${r.length>1?'🏆 '+r.filter(x=>x.pts==r[0].pts).map(x=>esc(x.n)).join(' & ')+' gewinnt!':'Geschafft!'}</h1>${r.map(x=>`<div class="q">${esc(x.n)}: ⭐ ${x.pts}<br><small>${x.ok} richtig · ${x.badge||badge(x.n)}</small></div>`).join('')}${extra}`);
+ for(let i=0;i<90;i++){const d=document.createElement('div');d.className='f';d.style.cssText=`left:${20+i%3*30}%;top:${20+i%3*8}%;background:hsl(${R(360)} 95% 62%);--x:${R(240)-120}px;--y:${R(240)-100}px;animation-delay:${i%3*.3}s`;document.body.append(d);setTimeout(()=>d.remove(),2300)}
+ [523,659,784,1047].forEach((f,i)=>snd(f,.3,i*.14));
+}
+// Mehrere Geräte: der Gastgeber sammelt die Ergebnisse
+const ID=c=>'schlemmi-lernchallenge-'+c;
+function join(host){
+ view(`${home()}<h1>${host?'Raum eröffnen':'Beitreten'}</h1>${who('')}${host?'':'<input id="code" inputmode="numeric" maxlength="4" placeholder="Raumcode">'}<button class="go" id="s">Weiter</button>`);
+ on('s',()=>{const me=people()[0];if(!me)return alert('Bitte Name und Alter eingeben.');
+  if(!window.Peer)return alert('Keine Verbindung. Bitte Internet prüfen.');
+  const code=host?String(1000+R(9000)):$('#code').value;
+  net={host,me,code,list:[{...me,id:0}]};peer=host?new Peer(ID(code)):new Peer();
+  peer.on('error',()=>{alert('Verbindung fehlgeschlagen. Code prüfen.');quit()});
+  view(`${home()}<h1>Verbinde …</h1>`);
+  peer.on('open',()=>{
+   if(host){lobby();peer.on('connection',c=>{conns.push(c);c.on('data',d=>{
+     if(d.t=='join'){c.pid=c.peer;net.list.push({n:String(d.n).slice(0,12),g:+d.g,id:c.pid});if(net.playing)return;lobby()}
+     if(d.t=='done'){const x=net.list.find(x=>x.id==c.pid);if(x){Object.assign(x,{pts:+d.pts,ok:+d.ok,fin:true,badge:esc(d.badge)});check()}}});
+     c.on('close',()=>{net&&(net.list=net.list.filter(x=>x.id!=c.pid),net.playing?check():lobby())})})}
+   else{const c=peer.connect(ID(code));conns=[c];c.on('open',()=>{c.send({t:'join',...me});view(`${home()}<h1>Du bist dabei!</h1><p>Warte auf den Start …</p>`)});
+    c.on('data',d=>{if(d.t=='go')play(d.cat,d.len);if(d.t=='res')result(d.list,'<p>Warte auf die nächste Runde …</p>')});
+    c.on('close',()=>{alert('Der Raum wurde geschlossen.');quit()})}
+  });
+ });
+}
+function lobby(){
+ view(`${home()}<h1>Code: ${net.code}</h1><p>Dabei: ${net.list.map(x=>esc(x.n)).join(', ')}</p>${opts()}<button class="go" id="s">Runde starten</button>`);
+ on('s',()=>{if(net.list.length<2)return alert('Warte noch auf Mitspieler.');const cat=$('#cat').value,len=+$('#len').value;
+  net.playing=true;net.list.forEach(x=>x.fin=false);conns.forEach(c=>c.send({t:'go',cat,len}));play(cat,len)});
+}
+function play(cat,len){start([net.me],cat,len)}
+function done(){
+ const p=S.p[0],d={pts:p.pts,ok:p.ok,badge:badge(p.n)};
+ view(`${home()}<h1>Fertig! ⭐ ${p.pts}</h1><p>Warte auf die anderen …</p>`);
+ if(net.host){Object.assign(net.list[0],d,{fin:true});check()}else conns[0].send({t:'done',...d});
+}
+function check(){
+ if(!net.playing||!net.list.every(x=>x.fin))return;
+ net.playing=false;conns.forEach(c=>c.send({t:'res',list:net.list}));
+ result(net.list,'<button class="go" id="r">Nächste Runde</button>');on('r',lobby);
+}
+try{S=JSON.parse(localStorage.lc||'null')}catch(e){}
+S?(S.cur?ask():S.k<S.len?handover():S.i<S.p.length-1?next():menu()):menu();
+</script></body></html>
